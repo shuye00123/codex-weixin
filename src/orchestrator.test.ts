@@ -16,6 +16,20 @@ function makeEvent(overrides: Partial<InboundEvent> = {}): InboundEvent {
   };
 }
 
+const GLOBAL_HELP_TEXT = [
+  "Supported commands:",
+  "/help - show this help",
+  "/ping - check bridge health",
+  "/reset - reset the current conversation",
+  "/codex where - show the current thread and thread count",
+  "/codex new - create and switch to a new thread",
+  "/codex threads - list visible threads",
+  "/codex switch <threadId> - switch to an existing thread",
+  "/codex resume <threadId> - resume an existing thread",
+  "/codex stop - stop the active thread turn",
+  "/codex help - show this help",
+].join("\n");
+
 describe("createOrchestrator", () => {
   function makeRouter() {
     return {
@@ -195,6 +209,40 @@ describe("createOrchestrator", () => {
     ]);
   });
 
+  test("handles top-level /help with unified command list", async () => {
+    const sendMessages = vi.fn(async () => {});
+    const codexRespond = vi.fn();
+
+    const orchestrator = createOrchestrator({
+      authorizer: { isAllowedSender: () => true },
+      sessionRouter: makeRouter(),
+      stateStore: {
+        hasProcessed: async () => false,
+        markProcessed: async () => {},
+      },
+      codexClient: {
+        ...makeCodexClient(),
+        respond: codexRespond,
+      },
+      weixinClient: {
+        sendMessages,
+        checkHealth: async () => ({ ok: true, detail: "weixin ok" }),
+      },
+    });
+
+    await orchestrator.handleEvent(makeEvent({ text: "/help" }));
+
+    expect(codexRespond).not.toHaveBeenCalled();
+    expect(sendMessages).toHaveBeenCalledWith([
+      {
+        kind: "text",
+        to: "wxid_123",
+        text: GLOBAL_HELP_TEXT,
+        contextToken: "context-token",
+      },
+    ]);
+  });
+
   test("handles /codex where without calling codex", async () => {
     const sendMessages = vi.fn(async () => {});
     const router = makeRouter();
@@ -364,5 +412,39 @@ describe("createOrchestrator", () => {
       },
     ]);
     expect(codexClient.stopThread).toHaveBeenCalledWith("thread-2");
+  });
+
+  test("handles /codex help with the same unified command list", async () => {
+    const sendMessages = vi.fn(async () => {});
+    const codexRespond = vi.fn();
+
+    const orchestrator = createOrchestrator({
+      authorizer: { isAllowedSender: () => true },
+      sessionRouter: makeRouter(),
+      stateStore: {
+        hasProcessed: async () => false,
+        markProcessed: async () => {},
+      },
+      codexClient: {
+        ...makeCodexClient(),
+        respond: codexRespond,
+      },
+      weixinClient: {
+        sendMessages,
+        checkHealth: async () => ({ ok: true, detail: "weixin ok" }),
+      },
+    });
+
+    await orchestrator.handleEvent(makeEvent({ text: "/codex help" }));
+
+    expect(codexRespond).not.toHaveBeenCalled();
+    expect(sendMessages).toHaveBeenCalledWith([
+      {
+        kind: "text",
+        to: "wxid_123",
+        text: GLOBAL_HELP_TEXT,
+        contextToken: "context-token",
+      },
+    ]);
   });
 });

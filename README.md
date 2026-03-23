@@ -8,12 +8,11 @@ Current package scope:
 
 - QR-code login and local account persistence
 - Weixin polling via `getupdates`
-- in-chat `/codex where|new|switch|help` commands
+- in-chat `/help`, `/ping`, `/reset`, and `/codex ...` commands
 - text replies with chunking
 - inbound image/file materialization
 - outbound image/file upload
 - sender allowlist
-- `/ping` and `/reset`
 - Codex backend via `http` or local `rpc`
 
 ## Config
@@ -47,6 +46,9 @@ npm run run
 Inside Weixin chat, the bridge currently supports:
 
 ```text
+/help
+/ping
+/reset
 /codex where
 /codex new
 /codex threads
@@ -55,6 +57,8 @@ Inside Weixin chat, the bridge currently supports:
 /codex stop
 /codex help
 ```
+
+`/help` shows the full command list, including the top-level bridge commands and all `/codex` subcommands.
 
 `/codex threads` now lists the visible native Codex threads exposed by the local `codex app-server`.
 

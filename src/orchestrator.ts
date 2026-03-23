@@ -36,16 +36,19 @@ function parseCodexCommand(text: string | undefined): { name: string; args: stri
   };
 }
 
-function buildCodexHelpText(): string {
+function buildGlobalHelpText(): string {
   return [
-    "Available commands:",
-    "/codex where",
-    "/codex new",
-    "/codex threads",
-    "/codex switch <threadId>",
-    "/codex resume <threadId>",
-    "/codex stop",
-    "/codex help",
+    "Supported commands:",
+    "/help - show this help",
+    "/ping - check bridge health",
+    "/reset - reset the current conversation",
+    "/codex where - show the current thread and thread count",
+    "/codex new - create and switch to a new thread",
+    "/codex threads - list visible threads",
+    "/codex switch <threadId> - switch to an existing thread",
+    "/codex resume <threadId> - resume an existing thread",
+    "/codex stop - stop the active thread turn",
+    "/codex help - show this help",
   ].join("\n");
 }
 
@@ -106,6 +109,21 @@ export function createOrchestrator(deps: OrchestratorDeps) {
         return;
       }
 
+      if (event.text?.trim() === "/help") {
+        if (event.contextToken) {
+          await deps.weixinClient.sendMessages([
+            {
+              kind: "text",
+              to: event.senderId,
+              text: buildGlobalHelpText(),
+              contextToken: event.contextToken,
+            },
+          ]);
+        }
+        await deps.stateStore.markProcessed(event.messageId);
+        return;
+      }
+
       const codexCommand = parseCodexCommand(event.text);
       if (codexCommand) {
         let replyText = "";
@@ -134,7 +152,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
           await deps.codexClient.stopThread(threadId);
           replyText = `Stop request sent for thread: ${threadId}`;
         } else {
-          replyText = buildCodexHelpText();
+          replyText = buildGlobalHelpText();
         }
         if (event.contextToken) {
           await deps.weixinClient.sendMessages([
