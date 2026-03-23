@@ -1,0 +1,14 @@
+{
+  "name": "codex-wechat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node ../../node_modules/vitest/vitest.mjs run --config vitest.config.ts",
+    "login": "node --import tsx src/index.ts login",
+    "accounts": "node --import tsx src/index.ts accounts",
+    "run": "node --import tsx src/index.ts run",
+    "doctor": "node --import tsx src/index.ts doctor",
+    "status": "node --import tsx src/index.ts status"
+  }
+}

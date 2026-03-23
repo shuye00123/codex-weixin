@@ -1,0 +1,24 @@
+{
+  "weixin": {
+    "baseUrl": "https://ilinkai.weixin.qq.com",
+    "cdnBaseUrl": "https://novac2c.cdn.weixin.qq.com/c2c",
+    "botToken": "replace-with-weixin-bot-token",
+    "accountId": "",
+    "qrBotType": "3",
+    "allowedSenderIds": [
+      "your_weixin_user_id@im.wechat"
+    ]
+  },
+  "codex": {
+    "transport": "rpc",
+    "baseUrl": "http://127.0.0.1:8765",
+    "timeoutMs": 60000,
+    "apiToken": "",
+    "spawnCommand": "codex"
+  },
+  "service": {
+    "stateDir": "C:\\Users\\shuye\\.codex-wechat",
+    "tempDir": "C:\\Users\\shuye\\.codex-wechat\\tmp",
+    "logLevel": "info"
+  }
+}
