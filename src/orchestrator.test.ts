@@ -377,6 +377,49 @@ describe("createOrchestrator", () => {
     expect(router.setCurrentConversationId).toHaveBeenCalledWith("wxid_123", "thread-1");
   });
 
+  test("compacts long thread previews and cwd values in /codex threads", async () => {
+    const sendMessages = vi.fn(async () => {});
+    const router = makeRouter();
+    router.getCurrentConversationId.mockReturnValue("thread-1");
+    const codexClient = makeCodexClient({
+      respond: vi.fn(),
+      checkHealth: vi.fn(async () => ({ ok: true, detail: "rpc ok" })),
+      listThreads: vi.fn(async () => [
+        {
+          id: "thread-1",
+          title: "一二三四五六七八九十一二三四五六七八九十额外内容",
+          cwd: "C:\\Users\\shuye\\Documents\\Projects\\codex\\packages\\codex-wechat",
+          updatedAt: 2,
+        },
+      ]),
+    });
+
+    const orchestrator = createOrchestrator({
+      authorizer: { isAllowedSender: () => true },
+      sessionRouter: router,
+      stateStore: {
+        hasProcessed: async () => false,
+        markProcessed: async () => {},
+      },
+      codexClient,
+      weixinClient: {
+        sendMessages,
+        checkHealth: async () => ({ ok: true, detail: "weixin ok" }),
+      },
+    });
+
+    await orchestrator.handleEvent(makeEvent({ messageId: "msg-compact-threads", text: "/codex threads" }));
+
+    expect(sendMessages).toHaveBeenCalledWith([
+      {
+        kind: "text",
+        to: "wxid_123",
+        text: "Threads:\n- thread-1 | 一二三四五六七八九十一二三四五六七八九十... | C:\\Users\\...\\packages\\codex-wechat (current)",
+        contextToken: "context-token",
+      },
+    ]);
+  });
+
   test("handles /codex stop by cancelling the active native thread turn", async () => {
     const sendMessages = vi.fn(async () => {});
     const router = makeRouter();

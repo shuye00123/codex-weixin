@@ -17,6 +17,8 @@ type OrchestratorDeps = {
   weixinClient: WeixinClient;
 };
 
+const THREAD_TITLE_PREVIEW_LENGTH = 20;
+
 function parseCodexCommand(text: string | undefined): { name: string; args: string } | null {
   const normalized = typeof text === "string" ? text.trim() : "";
   if (!normalized.startsWith("/codex")) {
@@ -50,6 +52,39 @@ function buildGlobalHelpText(): string {
     "/codex stop - stop the active thread turn",
     "/codex help - show this help",
   ].join("\n");
+}
+
+function summarizeThreadTitle(title: string): string {
+  const normalized = title.trim().replace(/\s+/g, " ");
+  const chars = Array.from(normalized);
+  if (chars.length <= THREAD_TITLE_PREVIEW_LENGTH) {
+    return normalized;
+  }
+  return `${chars.slice(0, THREAD_TITLE_PREVIEW_LENGTH).join("")}...`;
+}
+
+function summarizeThreadCwd(cwd: string): string {
+  const normalized = cwd.trim();
+  if (!normalized) {
+    return normalized;
+  }
+
+  const separator = normalized.includes("\\") ? "\\" : normalized.includes("/") ? "/" : "";
+  if (!separator) {
+    return normalized;
+  }
+
+  const parts = normalized.split(/[\\/]+/).filter(Boolean);
+  if (parts.length > 4) {
+    const prefix = normalized.startsWith(separator) ? separator : "";
+    return `${prefix}${parts.slice(0, 2).join(separator)}${separator}...${separator}${parts.slice(-2).join(separator)}`;
+  }
+
+  if (normalized.length <= 36) {
+    return normalized;
+  }
+
+  return `${normalized.slice(0, 16)}...${normalized.slice(-16)}`;
 }
 
 function buildTextMessages(text: string, to: string, contextToken: string): WeixinOutboundMessage[] {
@@ -137,7 +172,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
         } else if (codexCommand.name === "threads") {
           const current = deps.sessionRouter.getCurrentConversationId(event.senderId);
           const lines = (await deps.codexClient.listThreads())
-            .map((thread) => `- ${thread.id} | ${thread.title || "(untitled)"} | ${thread.cwd || "(no cwd)"}${thread.id === current ? " (current)" : ""}`);
+            .map((thread) => `- ${thread.id} | ${summarizeThreadTitle(thread.title || "(untitled)")} | ${summarizeThreadCwd(thread.cwd || "(no cwd)")}${thread.id === current ? " (current)" : ""}`);
           replyText = `Threads:\n${lines.join("\n")}`;
         } else if (codexCommand.name === "switch") {
           const switched = await deps.codexClient.resumeThread(codexCommand.args);
